@@ -112,6 +112,10 @@ docker run --rm -p 8080:8080 aws-demo:1.0.0
 
 The Docker image uses a Java 25 runtime and packages `target/aws-demo-1.0.0.jar`.
 
+## Publish with GitHub Actions
+
+The **Build and publish Docker image** workflow can be started manually from the repository's **Actions** tab. It runs the Maven verification, builds the Docker image, and checks `/api/health` in a running container before publishing. To enable publishing, add the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token). On success, the workflow pushes `aws-demo` to Docker Hub with `latest` and the short commit SHA as tags.
+
 ## Stop the application
 
 When running in the foreground, press `Ctrl+C` in the terminal. If it was started in the background, find its process and stop it:
