@@ -22,6 +22,9 @@ public class ApiService {
     }
 
     public InfoResponse getInfo() {
-        return new InfoResponse(APPLICATION_NAME, "1.0.0", "17");
+        return new InfoResponse(
+                APPLICATION_NAME,
+                "1.0.0",
+                System.getProperty("java.specification.version"));
     }
 }

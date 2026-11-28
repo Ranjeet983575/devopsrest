@@ -48,10 +48,13 @@ class ApiControllerTest {
 
     @Test
     void infoReturnsApplicationJson() throws Exception {
-        when(apiService.getInfo()).thenReturn(new InfoResponse("aws-demo", "1.0.0", "17"));
+        String javaVersion = System.getProperty("java.specification.version");
+        when(apiService.getInfo()).thenReturn(new InfoResponse("aws-demo", "1.0.0", javaVersion));
 
         mockMvc.perform(get("/api/info"))
                 .andExpect(status().isOk())
-                .andExpect(content().json("{\"application\":\"aws-demo\",\"version\":\"1.0.0\",\"javaVersion\":\"17\"}"));
+                .andExpect(content().json(
+                        "{\"application\":\"aws-demo\",\"version\":\"1.0.0\",\"javaVersion\":\""
+                                + javaVersion + "\"}"));
     }
 }

@@ -34,6 +34,6 @@ class ApiServiceTest {
 
         assertEquals("aws-demo", response.getApplication());
         assertEquals("1.0.0", response.getVersion());
-        assertEquals("17", response.getJavaVersion());
+        assertEquals(System.getProperty("java.specification.version"), response.getJavaVersion());
     }
 }
