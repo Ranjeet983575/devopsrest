@@ -1,4 +1,5 @@
-FROM openjdk:8
+FROM eclipse-temurin:25-jre
+WORKDIR /app
 EXPOSE 8080
-ADD target/devopsrestapi-0.0.1.jar devopsrestapi-0.0.1.jar
-ENTRYPOINT ["java","-jar","/devopsrestapi-0.0.1.jar"]
+COPY target/aws-demo-1.0.0.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]

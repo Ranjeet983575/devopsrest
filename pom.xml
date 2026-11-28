@@ -5,89 +5,54 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.2.5</version>
-        <relativePath/> <!-- lookup parent from repository -->
+        <version>4.1.2</version>
+        <relativePath/>
     </parent>
 
     <groupId>com.example</groupId>
-    <artifactId>devopsrestapi</artifactId>
-    <version>0.0.1</version>
+    <artifactId>aws-demo</artifactId>
+    <version>1.0.0</version>
+    <name>aws-demo</name>
+    <description>A beginner-friendly REST API for AWS EC2 deployment practice</description>
     <packaging>jar</packaging>
-    <name>Devops Rest API</name>
-    <description>Demo project for Spring Boot</description>
 
     <properties>
-        <java.version>17</java.version>
-        <start-class>com.example.devopsrest.DevopsrestApplication</start-class>
-        <!--		<sonar.organization>ranjeet983575</sonar.organization>-->
-        <!--		<sonar.host.url>https://sonarcloud.io</sonar.host.url>-->
+        <java.version>25</java.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
-
         <dependency>
-            <groupId>org.postgresql</groupId>
-            <artifactId>postgresql</artifactId>
-            <version>42.2.24</version>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>3.2.0</version>
         </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-devtools</artifactId>
-            <scope>runtime</scope>
-            <optional>true</optional>
-        </dependency>
-
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
-            <scope>provided</scope>
-        </dependency>
-
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
-            <exclusions>
-                <exclusion>
-                    <groupId>org.junit.vintage</groupId>
-                    <artifactId>junit-vintage-engine</artifactId>
-                </exclusion>
-            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 
     <build>
+        <finalName>aws-demo-1.0.0</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
-            <!--			<plugin>-->
-            <!--				<groupId>org.sonarsource.scanner.maven</groupId>-->
-            <!--				<artifactId>sonar-maven-plugin</artifactId>-->
-            <!--				<version>3.3.0.603</version>-->
-            <!--				<executions>-->
-            <!--					<execution>-->
-            <!--						<phase>verify</phase>-->
-            <!--						<goals>-->
-            <!--							<goal>sonar</goal>-->
-            <!--						</goals>-->
-            <!--					</execution>-->
-            <!--				</executions>-->
-            <!--			</plugin>-->
-
         </plugins>
     </build>
-
 </project>
