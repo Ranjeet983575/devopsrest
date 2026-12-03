@@ -1,12 +1,12 @@
 # aws-demo
 
-A small Spring Boot REST API for learning how to package and deploy a Java application on AWS EC2. It uses Java 25, Maven, Spring MVC, and Spring Boot Actuator. It does not require a database or external services. Docker is optional.
+A small Spring Boot REST API for learning how to package and deploy a Java application on AWS EC2. It uses Java 21, Maven, Spring MVC, and Spring Boot Actuator. It does not require a database or external services. Docker is optional.
 
 ## Prerequisites
 
-- Java Development Kit (JDK) 25 or newer
+- Java Development Kit (JDK) 21 or newer
 - Apache Maven 3.6.3 or newer
-- For EC2 deployment: a Linux EC2 instance with Java 25 installed and a security group that permits inbound TCP traffic on port 8080
+- For EC2 deployment: a Linux EC2 instance with Java 21 installed and a security group that permits inbound TCP traffic on port 8080
 - For container deployment: Docker
 
 Check the local tools with:
@@ -62,7 +62,7 @@ The endpoints return:
 ```json
 {"message":"Hello from Spring Boot running on AWS EC2!","application":"aws-demo","status":"SUCCESS"}
 {"status":"UP","application":"aws-demo"}
-{"application":"aws-demo","version":"1.0.0","javaVersion":"25"}
+{"application":"aws-demo","version":"1.0.0","javaVersion":"21"}
 ```
 
 Actuator endpoints are also available at `/actuator/health` and `/actuator/info`:
@@ -78,31 +78,39 @@ curl http://localhost:8080/actuator/info
 mvn clean test
 ```
 
-## Build the executable JAR
+## Build the WAR
 
 ```bash
 mvn clean package
 ```
 
-The executable JAR is created at `target/aws-demo-1.0.0.jar`.
+The WAR is created at `target/aws-demo-1.0.0.war`.
 
-## Run the JAR
-
-```bash
-java -jar target/aws-demo-1.0.0.jar
-```
-
-You can copy this JAR to an EC2 instance with Java 25 installed and run the same command there. The server binds to all network interfaces by default, so it can receive external requests when the instance's AWS security group allows inbound TCP port 8080. For example, replace `<EC2_PUBLIC_IP>` below with the instance's public IP:
+## Deploy to external Tomcat
 
 ```bash
-curl http://<EC2_PUBLIC_IP>:8080/api/hello
+cp target/aws-demo-1.0.0.war "$CATALINA_HOME/webapps/aws-demo.war"
 ```
 
-Allow only the intended client IP ranges in the security group. The application itself listens on port 8080; a security group rule is also required for external access.
+The server must use Java 21 and a Tomcat 11 release compatible with Spring Boot 4. Tomcat deploys this WAR under the `/aws-demo` context path by default, so check the endpoint at:
+
+```bash
+curl http://localhost:8080/aws-demo/api/hello
+```
+
+## Run the WAR directly
+
+Spring Boot also makes the WAR executable with its embedded server:
+
+```bash
+java -jar target/aws-demo-1.0.0.war
+```
+
+In this mode, the application listens on port 8080 and endpoints are available at `/api/hello`, `/api/health`, and `/api/info`.
 
 ## Run with Docker
 
-Build the executable JAR, then build and run the image from the project root:
+Build the WAR, then build and run the image from the project root:
 
 ```bash
 mvn clean package
@@ -110,7 +118,7 @@ docker build -t aws-demo:1.0.0 .
 docker run --rm -p 8080:8080 aws-demo:1.0.0
 ```
 
-The Docker image uses a Java 25 runtime and packages `target/aws-demo-1.0.0.jar`.
+The Docker image uses a Java 21 runtime and runs `target/aws-demo-1.0.0.war` with its embedded server.
 
 ## Publish with GitHub Actions
 
@@ -121,6 +129,6 @@ The **Build and publish Docker image** workflow runs on pushes to `develop` or `
 When running in the foreground, press `Ctrl+C` in the terminal. If it was started in the background, find its process and stop it:
 
 ```bash
-ps -ef | grep '[a]ws-demo-1.0.0.jar'
+ps -ef | grep '[a]ws-demo-1.0.0.war'
 kill <PROCESS_ID>
 ```
