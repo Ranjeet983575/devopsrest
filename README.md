@@ -2,6 +2,10 @@
 
 A small Spring Boot REST API for learning how to package and deploy a Java application on AWS EC2. It uses Java 21, Maven, Spring MVC, and Spring Boot Actuator. It does not require a database or external services. Docker is optional.
 
+## Practice document
+
+[Open the practice document](https://docs.google.com/document/d/1du_4GHQJEfTs4MmE2Ds-LWLQ4Y6SgLuilIWFOn13pmY/edit?usp=sharing)
+
 ## Prerequisites
 
 - Java Development Kit (JDK) 21 or newer
@@ -21,13 +25,18 @@ mvn -version
 ```text
 src/main/java/com/example/awsdemo/
 ├── AwsDemoApplication.java       # Spring Boot entry point
-├── controller/ApiController.java # HTTP routes
-├── dto/                          # JSON response records
-└── service/ApiService.java       # Response data/business logic
+├── controller/
+│   ├── ApiController.java        # API routes
+│   └── TodoController.java       # Todo routes
+├── dto/                          # API and todo request/response types
+└── service/
+    ├── ApiService.java           # Response data/business logic
+    └── TodoService.java          # In-memory todo operations
 src/main/resources/application.properties
 src/test/java/com/example/awsdemo/
 ├── controller/ApiControllerTest.java
-└── service/ApiServiceTest.java
+├── controller/TodoControllerTest.java
+└── service/TodoServiceTest.java
 pom.xml
 ```
 
@@ -43,7 +52,7 @@ The server listens on port 8080. Spring Boot prints startup information in the c
 
 ## Explore and test with Swagger UI
 
-With the application running, open [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html). Swagger UI lists the `/api/hello`, `/api/health`, and `/api/info` endpoints. Select an endpoint, choose **Try it out**, then **Execute** to send a request and inspect its response.
+With the application running, open [http://localhost:8080/swagger-ui.html](http://localhost:8080/swagger-ui.html). Swagger UI lists the hello, health, info, and todo endpoints. Select an endpoint, choose **Try it out**, then **Execute** to send a request and inspect its response.
 
 The generated OpenAPI JSON is available at `http://localhost:8080/v3/api-docs`.
 
@@ -55,7 +64,20 @@ Use `localhost` on your development machine:
 curl http://localhost:8080/api/hello
 curl http://localhost:8080/api/health
 curl http://localhost:8080/api/info
+curl http://localhost:8080/api/todos
 ```
+
+Todo items can be created, listed, retrieved, updated, and deleted through `/api/todos`. For example:
+
+```bash
+curl -X POST http://localhost:8080/api/todos \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Practice Java","description":"Build a REST API"}'
+```
+
+Use `GET /api/todos` to list items, `GET /api/todos/{id}` to retrieve one, `PUT /api/todos/{id}` to update it with `title`, `description`, and `completed`, and `DELETE /api/todos/{id}` to remove it. Missing IDs return `404`.
+
+The todo list is kept in memory and is cleared whenever the application restarts; it does not use a database.
 
 The endpoints return:
 
