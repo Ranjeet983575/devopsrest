@@ -34,9 +34,12 @@ src/main/java/com/example/awsdemo/
     └── TodoService.java          # In-memory todo operations
 src/main/resources/application.properties
 src/test/java/com/example/awsdemo/
-├── controller/ApiControllerTest.java
-├── controller/TodoControllerTest.java
-└── service/TodoServiceTest.java
+├── controller/
+│   ├── ApiControllerTest.java
+│   └── TodoControllerTest.java
+└── service/
+    ├── ApiServiceTest.java
+    └── TodoServiceTest.java
 pom.xml
 ```
 
@@ -56,36 +59,58 @@ With the application running, open [http://localhost:8080/swagger-ui.html](http:
 
 The generated OpenAPI JSON is available at `http://localhost:8080/v3/api-docs`.
 
-## Test the APIs
+## API endpoints
 
-Use `localhost` on your development machine:
+Use `localhost` on your development machine. The API endpoints are:
 
-```bash
-curl http://localhost:8080/api/hello
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/info
-curl http://localhost:8080/api/todos
-```
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/hello` | Welcome message |
+| `GET` | `/api/health` | Application health |
+| `GET` | `/api/info` | Application and Java version |
+| `GET` | `/api/todos` | List todos |
+| `GET` | `/api/todos/{id}` | Get a todo |
+| `POST` | `/api/todos` | Create a todo |
+| `PUT` | `/api/todos/{id}` | Replace a todo's fields |
+| `DELETE` | `/api/todos/{id}` | Delete a todo |
 
-Todo items can be created, listed, retrieved, updated, and deleted through `/api/todos`. For example:
-
-```bash
-curl -X POST http://localhost:8080/api/todos \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Practice Java","description":"Build a REST API"}'
-```
-
-Use `GET /api/todos` to list items, `GET /api/todos/{id}` to retrieve one, `PUT /api/todos/{id}` to update it with `title`, `description`, and `completed`, and `DELETE /api/todos/{id}` to remove it. Missing IDs return `404`.
-
-The todo list is kept in memory and is cleared whenever the application restarts; it does not use a database.
-
-The endpoints return:
+The hello, health, and info endpoints return:
 
 ```json
 {"message":"Hello from Spring Boot running on AWS EC2!","application":"aws-demo","status":"SUCCESS"}
 {"status":"UP","application":"aws-demo"}
 {"application":"aws-demo","version":"1.0.0","javaVersion":"21"}
 ```
+
+### Todo examples
+
+Create a todo (returns `201 Created`):
+
+```bash
+curl -i -X POST http://localhost:8080/api/todos \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Practice Java","description":"Build a REST API"}'
+```
+
+The response contains the generated ID and starts with `completed: false`:
+
+```json
+{"id":1,"title":"Practice Java","description":"Build a REST API","completed":false}
+```
+
+List todos with `curl http://localhost:8080/api/todos`, or retrieve one with `curl http://localhost:8080/api/todos/1`.
+
+Update a todo with all fields in the request:
+
+```bash
+curl -X PUT http://localhost:8080/api/todos/1 \
+  -H 'Content-Type: application/json' \
+  -d '{"title":"Practice Spring","description":"Build a REST API","completed":true}'
+```
+
+Delete it with `curl -i -X DELETE http://localhost:8080/api/todos/1` (returns `204 No Content`). Todo titles must not be blank and are limited to 120 characters; descriptions are limited to 1,000 characters. Requests with unknown IDs return `404`.
+
+Todos are stored in memory only, so the list is cleared whenever the application restarts. No database is required.
 
 Actuator endpoints are also available at `/actuator/health` and `/actuator/info`:
 
@@ -128,7 +153,7 @@ Spring Boot also makes the WAR executable with its embedded server:
 java -jar target/aws-demo-1.0.0.war
 ```
 
-In this mode, the application listens on port 8080 and endpoints are available at `/api/hello`, `/api/health`, and `/api/info`.
+In this mode, the application listens on port 8080 and endpoints are available under `/api`, including `/api/todos`.
 
 ## Run with Docker
 
