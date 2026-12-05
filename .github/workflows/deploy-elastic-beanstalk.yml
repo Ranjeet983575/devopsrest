@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          VERSION_LABEL="github-${GITHUB_SHA}"
+          VERSION_LABEL="github-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           WAR_FILE="target/aws-demo-1.0.0.war"
           S3_KEY="github-actions/${VERSION_LABEL}.war"
 
