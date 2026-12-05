@@ -169,7 +169,7 @@ The Docker image uses a Java 21 runtime and runs `target/aws-demo-1.0.0.war` wit
 
 ## Publish with GitHub Actions
 
-The **Build and publish Docker image** workflow runs on pushes to `develop` or `main` and can also be started manually from the repository's **Actions** tab. It runs the Maven test cases, packages the application, builds the Docker image, and checks `/api/health` in a running container before publishing. To enable publishing, add the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token). On success, the workflow pushes `aws-demo` to Docker Hub with `latest` and the short commit SHA as tags.
+The **Build and publish Docker image** workflow runs on pushes to `develop` or `main` and can also be started manually from the repository's **Actions** tab. It runs the Maven test cases, packages the application, builds the Docker image, and checks `/api/health` in a running container before publishing. To enable publishing, add the repository secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` (a Docker Hub access token). On success, the workflow pushes `aws-demo` to Docker Hub with `latest` and the short commit SHA as tags. `latest` is updated on each push; each short-SHA tag identifies that commit's image, so you can pull a specific build with `docker pull <DOCKERHUB_USERNAME>/aws-demo:<SHORT_COMMIT_SHA>`.
 
 ## Stop the application
 
