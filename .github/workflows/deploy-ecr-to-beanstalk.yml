@@ -25,6 +25,7 @@ env:
 jobs:
   deploy:
     name: Deploy existing ECR image
+
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_branch == 'main'
@@ -32,28 +33,35 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1. Get the exact commit SHA from the successful CI run
       - name: Get image tag from successful CI run
         id: image
         env:
           IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
         run: |
           echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
-          echo "Deploying ECR image with tag: $IMAGE_TAG"
+          echo "Deploying ECR image: $IMAGE_TAG"
 
+      # 2. Authenticate to AWS using GitHub OIDC
       - name: Configure AWS credentials using OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # 3. Verify that the existing image is available in ECR
       - name: Verify image exists in ECR
         env:
           IMAGE_TAG: ${{ steps.image.outputs.tag }}
         run: |
+          set -euo pipefail
+
           aws ecr describe-images \
             --repository-name "$ECR_REPOSITORY" \
-            --image-ids imageTag="$IMAGE_TAG"
+            --image-ids imageTag="$IMAGE_TAG" \
+            --region "$AWS_REGION"
 
+      # 4. Generate the Elastic Beanstalk Docker descriptor
       - name: Generate Dockerrun.aws.json
         env:
           IMAGE_TAG: ${{ steps.image.outputs.tag }}
@@ -77,11 +85,18 @@ jobs:
           }
           EOF
 
+          cat deployment/Dockerrun.aws.json
+
+      # 5. Package the descriptor
       - name: Package deployment descriptor
         run: |
+          set -euo pipefail
+
           cd deployment
           zip -q Dockerrun.zip Dockerrun.aws.json
+          unzip -l Dockerrun.zip
 
+      # 6. Upload the small deployment ZIP to S3
       - name: Upload deployment bundle to S3
         id: upload
         env:
@@ -94,36 +109,68 @@ jobs:
 
           aws s3 cp \
             deployment/Dockerrun.zip \
-            "s3://${EB_BUCKET}/${S3_KEY}"
+            "s3://${EB_BUCKET}/${S3_KEY}" \
+            --region "$AWS_REGION"
 
           echo "version_label=$VERSION_LABEL" >> "$GITHUB_OUTPUT"
           echo "s3_key=$S3_KEY" >> "$GITHUB_OUTPUT"
 
+      # 7. Create and process the EB application version
       - name: Create Elastic Beanstalk application version
         run: |
+          set -euo pipefail
+
           aws elasticbeanstalk create-application-version \
             --application-name "$EB_APP" \
             --version-label "${{ steps.upload.outputs.version_label }}" \
             --source-bundle \
               S3Bucket="$EB_BUCKET",S3Key="${{ steps.upload.outputs.s3_key }}" \
-            --process
+            --process \
+            --region "$AWS_REGION"
 
+      # 8. Diagnose version processing
+      - name: Diagnose Elastic Beanstalk application version
+        if: always()
+        run: |
+          aws elasticbeanstalk describe-application-versions \
+            --application-name "$EB_APP" \
+            --version-label "${{ steps.upload.outputs.version_label }}" \
+            --region "$AWS_REGION" \
+            --query 'ApplicationVersions[*].[VersionLabel,Status,Description,SourceBundle]' \
+            --output table || true
+
+          aws elasticbeanstalk describe-events \
+            --application-name "$EB_APP" \
+            --version-label "${{ steps.upload.outputs.version_label }}" \
+            --region "$AWS_REGION" \
+            --max-records 30 \
+            --query 'Events[*].[EventDate,Severity,Message]' \
+            --output table || true
+
+      # 9. Deploy the application version
       - name: Deploy image to Elastic Beanstalk
         run: |
+          set -euo pipefail
+
           aws elasticbeanstalk update-environment \
             --application-name "$EB_APP" \
             --environment-name "$EB_ENV" \
-            --version-label "${{ steps.upload.outputs.version_label }}"
+            --version-label "${{ steps.upload.outputs.version_label }}" \
+            --region "$AWS_REGION"
 
+      # 10. Wait for deployment
       - name: Wait for deployment
         run: |
           aws elasticbeanstalk wait environment-updated \
-            --environment-name "$EB_ENV"
+            --environment-name "$EB_ENV" \
+            --region "$AWS_REGION"
 
+      # 11. Check final environment health
       - name: Check deployment health
         run: |
           aws elasticbeanstalk describe-environments \
             --application-name "$EB_APP" \
             --environment-names "$EB_ENV" \
+            --region "$AWS_REGION" \
             --query 'Environments[0].[Status,Health,VersionLabel]' \
             --output table
