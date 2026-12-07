@@ -17,9 +17,7 @@ permissions:
 env:
   AWS_REGION: ap-southeast-1
   AWS_ACCOUNT_ID: "258507274140"
-
   ECR_REPOSITORY: devopsrest
-
   EB_BUCKET: elasticbeanstalk-ap-southeast-1-258507274140
   EB_APP: aws-ecr-docker-demo
   EB_ENV: aws-ecr-docker-demo-env
@@ -36,11 +34,11 @@ jobs:
 
     steps:
       # 1. Get the exact image tag created by CI
+      # Generate a unique EB version label for every deployment attempt
       - name: Get image tag
         run: |
           IMAGE_TAG="${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}"
-
-          VERSION_LABEL="ecr-${IMAGE_TAG}-${{ github.event.workflow_run.id }}"
+          VERSION_LABEL="ecr-${IMAGE_TAG}-deploy-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 
           echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
           echo "VERSION_LABEL=$VERSION_LABEL" >> "$GITHUB_ENV"
@@ -109,7 +107,7 @@ jobs:
             "s3://${EB_BUCKET}/${S3_KEY}" \
             --region "$AWS_REGION"
 
-      # 7. Create EB application version without --process
+      # 7. Create EB application version
       - name: Create Elastic Beanstalk application version
         run: |
           aws elasticbeanstalk create-application-version \
@@ -157,7 +155,6 @@ jobs:
             echo "Deployment verification failed."
             echo "Expected version: $VERSION_LABEL"
             echo "Actual version: $VERSION"
-
             exit 1
           fi
 
