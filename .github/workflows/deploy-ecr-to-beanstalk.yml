@@ -1,0 +1,129 @@
+
+name: Deploy ECR Image to Elastic Beanstalk
+
+on:
+  workflow_run:
+    workflows:
+      - Build and publish Docker image
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  AWS_ACCOUNT_ID: "258507274140"
+  ECR_REPOSITORY: devopsrest
+  EB_BUCKET: elasticbeanstalk-ap-southeast-1-258507274140
+  EB_APP: aws-ecr-docker-demo
+  EB_ENV: aws-ecr-docker-demo-env
+
+jobs:
+  deploy:
+    name: Deploy existing ECR image
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get image tag from successful CI run
+        id: image
+        env:
+          IMAGE_TAG: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          echo "tag=$IMAGE_TAG" >> "$GITHUB_OUTPUT"
+          echo "Deploying ECR image with tag: $IMAGE_TAG"
+
+      - name: Configure AWS credentials using OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Verify image exists in ECR
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$IMAGE_TAG"
+
+      - name: Generate Dockerrun.aws.json
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          mkdir deployment
+
+          cat > deployment/Dockerrun.aws.json <<EOF
+          {
+            "AWSEBDockerrunVersion": "1",
+            "Image": {
+              "Name": "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}:${IMAGE_TAG}",
+              "Update": "true"
+            },
+            "Ports": [
+              {
+                "ContainerPort": "8080"
+              }
+            ]
+          }
+          EOF
+
+      - name: Package deployment descriptor
+        run: |
+          cd deployment
+          zip -q Dockerrun.zip Dockerrun.aws.json
+
+      - name: Upload deployment bundle to S3
+        id: upload
+        env:
+          IMAGE_TAG: ${{ steps.image.outputs.tag }}
+        run: |
+          set -euo pipefail
+
+          VERSION_LABEL="ecr-${IMAGE_TAG}-${GITHUB_RUN_ID}"
+          S3_KEY="github-actions/${VERSION_LABEL}.zip"
+
+          aws s3 cp \
+            deployment/Dockerrun.zip \
+            "s3://${EB_BUCKET}/${S3_KEY}"
+
+          echo "version_label=$VERSION_LABEL" >> "$GITHUB_OUTPUT"
+          echo "s3_key=$S3_KEY" >> "$GITHUB_OUTPUT"
+
+      - name: Create Elastic Beanstalk application version
+        run: |
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APP" \
+            --version-label "${{ steps.upload.outputs.version_label }}" \
+            --source-bundle \
+              S3Bucket="$EB_BUCKET",S3Key="${{ steps.upload.outputs.s3_key }}" \
+            --process
+
+      - name: Deploy image to Elastic Beanstalk
+        run: |
+          aws elasticbeanstalk update-environment \
+            --application-name "$EB_APP" \
+            --environment-name "$EB_ENV" \
+            --version-label "${{ steps.upload.outputs.version_label }}"
+
+      - name: Wait for deployment
+        run: |
+          aws elasticbeanstalk wait environment-updated \
+            --environment-name "$EB_ENV"
+
+      - name: Check deployment health
+        run: |
+          aws elasticbeanstalk describe-environments \
+            --application-name "$EB_APP" \
+            --environment-names "$EB_ENV" \
+            --query 'Environments[0].[Status,Health,VersionLabel]' \
+            --output table
