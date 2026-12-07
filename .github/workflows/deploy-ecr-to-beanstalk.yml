@@ -35,15 +35,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Get the commit SHA from the successful CI workflow
+      # 1. Get the exact image tag created by CI
       - name: Get image tag
-        id: image
         run: |
-          IMAGE_TAG="${{ github.event.workflow_run.head_sha }}"
+          IMAGE_TAG="${{ github.event.workflow_run.head_sha }}-${{ github.event.workflow_run.id }}"
+
+          VERSION_LABEL="ecr-${IMAGE_TAG}-${{ github.event.workflow_run.id }}"
 
           echo "IMAGE_TAG=$IMAGE_TAG" >> "$GITHUB_ENV"
+          echo "VERSION_LABEL=$VERSION_LABEL" >> "$GITHUB_ENV"
 
-          echo "Docker image tag: $IMAGE_TAG"
+          echo "ECR image tag: $IMAGE_TAG"
+          echo "EB version label: $VERSION_LABEL"
 
       # 2. Authenticate with AWS using GitHub OIDC
       - name: Configure AWS credentials
@@ -95,20 +98,18 @@ jobs:
           echo "ZIP contents:"
           unzip -l deployment.zip
 
-      # 6. Upload deployment descriptor to Elastic Beanstalk S3 bucket
+      # 6. Upload deployment descriptor to S3
       - name: Upload deployment bundle to S3
         run: |
-          VERSION_LABEL="ecr-${IMAGE_TAG}-${GITHUB_RUN_ID}"
           S3_KEY="github-actions/${VERSION_LABEL}.zip"
 
-          echo "VERSION_LABEL=$VERSION_LABEL" >> "$GITHUB_ENV"
           echo "S3_KEY=$S3_KEY" >> "$GITHUB_ENV"
 
           aws s3 cp deployment.zip \
             "s3://${EB_BUCKET}/${S3_KEY}" \
             --region "$AWS_REGION"
 
-      # 7. Create EB application version WITHOUT --process
+      # 7. Create EB application version without --process
       - name: Create Elastic Beanstalk application version
         run: |
           aws elasticbeanstalk create-application-version \
@@ -133,20 +134,36 @@ jobs:
             --environment-name "$EB_ENV" \
             --region "$AWS_REGION"
 
-      # 10. Check final environment status
+      # 10. Verify actual deployed version and health
       - name: Verify deployment
         run: |
-          aws elasticbeanstalk describe-environments \
+          RESULT=$(aws elasticbeanstalk describe-environments \
             --application-name "$EB_APP" \
             --environment-names "$EB_ENV" \
             --region "$AWS_REGION" \
-            --query 'Environments[0].{
-              Status:Status,
-              Health:Health,
-              Version:VersionLabel,
-              URL:CNAME
-            }' \
-            --output table
+            --query 'Environments[0].[Status,Health,VersionLabel,CNAME]' \
+            --output text)
+
+          echo "$RESULT"
+
+          STATUS=$(echo "$RESULT" | awk '{print $1}')
+          HEALTH=$(echo "$RESULT" | awk '{print $2}')
+          VERSION=$(echo "$RESULT" | awk '{print $3}')
+          URL=$(echo "$RESULT" | awk '{print $4}')
+
+          if [ "$STATUS" != "Ready" ] || \
+             [ "$HEALTH" != "Green" ] || \
+             [ "$VERSION" != "$VERSION_LABEL" ]; then
+            echo "Deployment verification failed."
+            echo "Expected version: $VERSION_LABEL"
+            echo "Actual version: $VERSION"
+
+            exit 1
+          fi
+
+          echo "Deployment successful!"
+          echo "Version: $VERSION"
+          echo "URL: http://$URL"
 
       # 11. Print EB events if any deployment step fails
       - name: Show Elastic Beanstalk events on failure
