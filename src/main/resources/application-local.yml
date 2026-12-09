@@ -1,7 +1,8 @@
 spring:
   config:
     import: optional:file:./local.property.yml
-  datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:}
+
+# For local PostgreSQL instead, set these in local.property.yml:
+# spring.datasource.url: jdbc:postgresql://localhost:5432/postgres
+# spring.datasource.username: postgres
+# spring.datasource.password: <local-password>

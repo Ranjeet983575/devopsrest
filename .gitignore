@@ -48,6 +48,7 @@ Thumbs.db
 .env
 *.env
 /local.property.yml
+/global-bundle.pem
 
 # === Temporary Files ===
 *.swp

@@ -42,6 +42,7 @@ src/main/resources/
 ├── application-stg.yml
 └── application-prod.yml
 local.property.yml                # Local database credentials (git-ignored)
+global-bundle.pem                 # AWS RDS CA bundle (git-ignored)
 src/test/java/com/example/awsdemo/
 ├── controller/
 │   ├── ApiControllerTest.java
@@ -54,7 +55,7 @@ pom.xml
 
 ## Configure database profiles
 
-The application defaults to the `local` profile. It reads local PostgreSQL settings from the root-level `local.property.yml`, which is excluded from Git. Ensure PostgreSQL is running and the `postgres` database exists before starting the application.
+The application defaults to the `local` profile. It reads local PostgreSQL settings from the root-level `local.property.yml`, which is excluded from Git. The default local URL is `jdbc:postgresql://localhost:5432/postgres`; set the `DB_PASSWORD` environment variable before running the app if your local PostgreSQL user requires a password. The previous RDS settings are commented out in the local-only config file.
 
 The `dev`, `stg`, and `prod` profiles read `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` from the environment. Set `SPRING_PROFILES_ACTIVE` to the required profile in each environment; do not use the local profile for deployed environments. The Elastic Beanstalk deployment workflow selects `prod`; configure the three database environment variables in Elastic Beanstalk before deploying.
 
