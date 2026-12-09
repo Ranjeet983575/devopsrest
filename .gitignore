@@ -47,6 +47,7 @@ Thumbs.db
 # === Environment Files ===
 .env
 *.env
+/local.property.yml
 
 # === Temporary Files ===
 *.swp

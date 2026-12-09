@@ -14,6 +14,20 @@ permissions:
 jobs:
   docker:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: aws_demo
+          POSTGRES_USER: aws_demo
+          POSTGRES_PASSWORD: ci-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aws_demo -d aws_demo"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
       - name: Check out repository
@@ -38,7 +52,12 @@ jobs:
       - name: Run and validate Docker image
         run: |
           docker run --detach --rm --name aws-demo-ci \
+            --add-host host.docker.internal:host-gateway \
             --publish 127.0.0.1:8080:8080 \
+            --env SPRING_PROFILES_ACTIVE=prod \
+            --env DB_URL=jdbc:postgresql://host.docker.internal:5432/aws_demo \
+            --env DB_USERNAME=aws_demo \
+            --env DB_PASSWORD=ci-password \
             "aws-demo:${GITHUB_SHA}"
 
           for attempt in $(seq 1 30); do
