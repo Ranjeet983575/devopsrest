@@ -123,6 +123,7 @@ jobs:
             --application-name "$EB_APP" \
             --environment-name "$EB_ENV" \
             --version-label "$VERSION_LABEL" \
+            --option-settings Namespace=aws:elasticbeanstalk:application:environment,OptionName=SPRING_PROFILES_ACTIVE,Value=prod \
             --region "$AWS_REGION"
 
       # 9. Wait for environment deployment

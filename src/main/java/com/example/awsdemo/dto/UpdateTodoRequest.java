@@ -6,5 +6,6 @@ import jakarta.validation.constraints.Size;
 public record UpdateTodoRequest(
         @NotBlank @Size(max = 120) String title,
         @Size(max = 1000) String description,
-        boolean completed) {
+        boolean completed,
+        @Size(max = 2048) String imageUrl) {
 }

@@ -43,12 +43,17 @@ public class TodoController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Todo create(@Valid @RequestBody CreateTodoRequest request) {
-        return todoService.create(request.title(), request.description());
+        return todoService.create(request.title(), request.description(), request.imageUrl());
     }
 
     @PutMapping("/{id}")
     public Todo update(@PathVariable long id, @Valid @RequestBody UpdateTodoRequest request) {
-        return todoService.update(id, request.title(), request.description(), request.completed())
+        return todoService.update(
+                        id,
+                        request.title(),
+                        request.description(),
+                        request.completed(),
+                        request.imageUrl())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Todo not found"));
     }
 

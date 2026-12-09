@@ -1,42 +1,57 @@
 package com.example.awsdemo.service;
 
 import com.example.awsdemo.dto.Todo;
+import com.example.awsdemo.entity.TodoEntity;
+import com.example.awsdemo.repository.TodoRepository;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 @Service
 public class TodoService {
 
-    private final AtomicLong nextId = new AtomicLong(1);
-    private final ConcurrentHashMap<Long, Todo> todos = new ConcurrentHashMap<>();
+    private final TodoRepository todoRepository;
+
+    public TodoService(TodoRepository todoRepository) {
+        this.todoRepository = todoRepository;
+    }
 
     public List<Todo> findAll() {
-        return todos.values().stream()
-                .sorted(Comparator.comparingLong(Todo::id))
+        return todoRepository.findAll(Sort.by(Sort.Direction.ASC, "id")).stream()
+                .map(this::toTodoDto)
                 .toList();
     }
 
     public Optional<Todo> findById(long id) {
-        return Optional.ofNullable(todos.get(id));
+        return todoRepository.findById(id).map(this::toTodoDto);
     }
 
-    public Todo create(String title, String description) {
-        Todo todo = new Todo(nextId.getAndIncrement(), title, description, false);
-        todos.put(todo.id(), todo);
-        return todo;
+    public Todo create(String title, String description, String imageUrl) {
+        TodoEntity entity = new TodoEntity(title, description, false, imageUrl);
+        return toTodoDto(todoRepository.save(entity));
     }
 
-    public Optional<Todo> update(long id, String title, String description, boolean completed) {
-        return Optional.ofNullable(todos.computeIfPresent(
-                id, (key, current) -> new Todo(id, title, description, completed)));
+    public Optional<Todo> update(long id, String title, String description, boolean completed, String imageUrl) {
+        return todoRepository.findById(id)
+                .map(entity -> {
+                    entity.update(title, description, completed, imageUrl);
+                    return todoRepository.save(entity);
+                })
+                .map(this::toTodoDto);
     }
 
     public boolean delete(long id) {
-        return todos.remove(id) != null;
+        if (!todoRepository.existsById(id)) {
+            return false;
+        }
+        todoRepository.deleteById(id);
+        return true;
+    }
+
+    private Todo toTodoDto(TodoEntity entity) {
+        return new Todo(entity.getId(), entity.getTitle(), entity.getDescription(),
+                entity.isCompleted(), entity.getImageUrl());
     }
 }
